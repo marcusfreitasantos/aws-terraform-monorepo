@@ -14,6 +14,7 @@ Production region is `sa-east-1`. Changing `aws_region` does not move or delete 
 - One AWS Lambda function for the NestJS API
 - Amazon DynamoDB tables used by the API
 - IAM role for Lambda logs and DynamoDB access
+- Private S3 bucket for future Lambda deployment artifacts
 
 The API authenticates requests with Firebase ID tokens inside NestJS. API Gateway does not add a second authorizer. `GET /v1/health` stays public in the application.
 
@@ -98,6 +99,20 @@ Billing mode is `PAY_PER_REQUEST`, matching `database/tables.ts`. Default prefix
 | `pawly-devices` | `firebaseUid` (S) | `tokenHash` (S) |
 
 The Lambda role can `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, `Query`, and `Scan` on these tables. `GET /v1/games` scans `pawly-games`.
+
+## Lambda artifacts bucket
+
+`pawly-prd-lambda-artifacts` stores future Lambda zip files. The bucket is private, with public access blocked, BucketOwnerEnforced, AES256 encryption, and versioning.
+
+The current Lambda still uses the local placeholder zip. This change does not upload API code and does not add CI/CD.
+
+A future deploy needs:
+
+- `s3:ListBucket` on the bucket
+- `s3:GetObject` and `s3:PutObject` on `arn:aws:s3:::pawly-prd-lambda-artifacts/*`
+- `lambda:UpdateFunctionCode` on `pawly-prd-api`
+
+Outputs: `lambda_artifacts_bucket_name`, `lambda_artifacts_bucket_arn`.
 
 ## Commands
 
