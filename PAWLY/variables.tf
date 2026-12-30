@@ -1,7 +1,7 @@
 variable "aws_region" {
   type        = string
-  description = "AWS region for the production stack. The API defaults AWS_REGION to us-east-1."
-  default     = "us-east-1"
+  description = "AWS region for the production stack."
+  default     = "sa-east-1"
 }
 
 variable "aws_profile" {

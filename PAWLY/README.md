@@ -6,6 +6,8 @@ Production only. There is no AWS development environment. Local development stay
 
 This module does not apply itself, does not configure CI/CD, and does not store secret values.
 
+Production region is `sa-east-1`. Changing `aws_region` does not move or delete resources already created in another region.
+
 ## Architecture
 
 - Amazon API Gateway HTTP API
