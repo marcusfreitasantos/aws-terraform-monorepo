@@ -22,3 +22,11 @@ output "lambda_artifacts_bucket_name" {
 output "lambda_artifacts_bucket_arn" {
   value = aws_s3_bucket.lambda_artifacts.arn
 }
+
+output "lambda_deploy_role_name" {
+  value = aws_iam_role.lambda_deploy.name
+}
+
+output "lambda_deploy_role_arn" {
+  value = aws_iam_role.lambda_deploy.arn
+}
