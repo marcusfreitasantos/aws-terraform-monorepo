@@ -1,0 +1,16 @@
+output "api_url" {
+  value = aws_apigatewayv2_api.http.api_endpoint
+}
+
+output "lambda_function_name" {
+  value = aws_lambda_function.api.function_name
+}
+
+output "dynamodb_table_names" {
+  value = {
+    users    = aws_dynamodb_table.users.name
+    activity = aws_dynamodb_table.activity.name
+    games    = aws_dynamodb_table.games.name
+    devices  = aws_dynamodb_table.devices.name
+  }
+}

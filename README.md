@@ -8,7 +8,8 @@ This repository holds Terraform for independent AWS projects. Each project lives
 .
 ├── README.md
 ├── .gitignore
-└── saeb/          # SAEB Students Report
+├── saeb/          # SAEB Students Report
+└── PAWLY/         # Pawly API production
 ```
 
 There are no shared Terraform modules yet. Add a new project as another top-level folder with its own root module.
@@ -18,6 +19,7 @@ There are no shared Terraform modules yet. Add a new project as another top-leve
 | Project | Path | Docs |
 | --- | --- | --- |
 | SAEB Students Report | [`saeb/`](saeb/) | [`saeb/README.md`](saeb/README.md) |
+| Pawly | [`PAWLY/`](PAWLY/) | [`PAWLY/README.md`](PAWLY/README.md) |
 
 ## Working with a project
 
@@ -28,6 +30,14 @@ cd saeb
 terraform init
 terraform plan -var-file=dev.tfvars -out=tfplan
 terraform apply "tfplan"
+```
+
+Pawly production:
+
+```bash
+cd PAWLY
+terraform init
+terraform plan -var-file=prd.tfvars -out=tfplan
 ```
 
 State, backends, and provider configuration stay inside the project folder. This restructure does not change remote state.

@@ -1,0 +1,5 @@
+aws_region                      = "us-east-1"
+dynamodb_table_prefix           = "pawly"
+google_application_credentials  = "/var/task/service-account.json"
+lambda_memory_size              = 1024
+lambda_timeout                  = 30

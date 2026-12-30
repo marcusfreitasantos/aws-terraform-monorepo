@@ -1,0 +1,111 @@
+# Pawly production Terraform
+
+This is the Pawly root module in the AWS Terraform monorepo. Run every Terraform command from this `PAWLY/` directory.
+
+Production only. There is no AWS development environment. Local development stays on the NestJS API with DynamoDB Local.
+
+This module does not apply itself, does not configure CI/CD, and does not store secret values.
+
+## Architecture
+
+- Amazon API Gateway HTTP API
+- One AWS Lambda function for the NestJS API
+- Amazon DynamoDB tables used by the API
+- IAM role for Lambda logs and DynamoDB access
+
+The API authenticates requests with Firebase ID tokens inside NestJS. API Gateway does not add a second authorizer. `GET /v1/health` stays public in the application.
+
+## Backend contract this module follows
+
+| Item | Value in the current API |
+| --- | --- |
+| Runtime | Node.js ESM (`"type": "module"`), TypeScript compiled to `dist/` |
+| Process entry | `src/main.ts` → `node dist/main`, listens on `PORT` |
+| Lambda handler in app code | None. The process is an HTTP server, not `exports.handler` |
+| Global prefix | `/v1` |
+| Persistence | DynamoDB via AWS SDK, table names `<DYNAMODB_TABLE_PREFIX>-<suffix>` |
+
+HTTP routes:
+
+- `GET /v1/health`
+- `POST /v1/users`
+- `GET /v1/users/me`
+- `PATCH /v1/users/me`
+- `DELETE /v1/users/me`
+- `POST /v1/interventions`
+- `POST /v1/activity`
+- `GET /v1/activity`
+- `GET /v1/games`
+- `PUT /v1/devices/fcm`
+- `DELETE /v1/devices/fcm`
+
+API Gateway uses a single `$default` route and forwards every path to Lambda. NestJS keeps doing the routing.
+
+## Lambda packaging assumption
+
+The current API has no Lambda handler. This module runs the existing HTTP server with the AWS Lambda Web Adapter:
+
+- Runtime: `nodejs24.x` (`@types/node` is `^24`, Lambda supports Node.js 24)
+- AWS provider: `~> 6.0` (needed for the `nodejs24.x` runtime identifier)
+- Handler: `run.sh`
+- Layer: Lambda Web Adapter `LambdaAdapterLayerX86:30`
+- `run.sh` must start the real entrypoint: `node dist/main.js`
+
+`lambda-placeholder.zip` only lets Terraform create the function. After apply, upload a production zip and leave `lifecycle.ignore_changes` in place so Terraform does not overwrite the deployed code.
+
+The zip must contain at least:
+
+- `run.sh` (executable, LF line endings) with `exec node dist/main.js`
+- `dist/`
+- production `node_modules/`
+- `package.json` with `"type": "module"`
+- the Firebase Admin JSON at the path in `GOOGLE_APPLICATION_CREDENTIALS`
+
+## Environment variables
+
+Set on the Lambda from the API schema, plus the adapter variables required to boot the HTTP server:
+
+| Variable | Source |
+| --- | --- |
+| `PORT` | API schema, default `3000` |
+| `DYNAMODB_TABLE_PREFIX` | API schema, default `pawly` |
+| `GOOGLE_APPLICATION_CREDENTIALS` | API schema, required path to the Firebase Admin JSON |
+| `AWS_LWA_PORT` | Lambda Web Adapter, same value as `PORT` |
+| `AWS_LAMBDA_EXEC_WRAPPER` | Lambda Web Adapter (`/opt/bootstrap`) |
+
+Provided by the Lambda runtime, not set here:
+
+- `AWS_REGION`
+
+Not set in production:
+
+- `DYNAMODB_ENDPOINT` — local DynamoDB only
+- `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` — local DynamoDB only; Lambda uses the execution role
+
+Do not put the Firebase JSON, AWS keys, or `prd.tfvars` in git.
+
+## DynamoDB tables
+
+Billing mode is `PAY_PER_REQUEST`, matching `database/tables.ts`. Default prefix `pawly`:
+
+| Table | Hash key | Range key |
+| --- | --- | --- |
+| `pawly-users` | `firebaseUid` (S) | — |
+| `pawly-activity` | `firebaseUid` (S) | `sk` (S) |
+| `pawly-games` | `id` (S) | — |
+| `pawly-devices` | `firebaseUid` (S) | `tokenHash` (S) |
+
+The Lambda role can `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, `Query`, and `Scan` on these tables. `GET /v1/games` scans `pawly-games`.
+
+## Commands
+
+```bash
+cd PAWLY
+cp prd.tfvars.example prd.tfvars
+terraform init
+terraform plan -var-file=prd.tfvars -out=tfplan
+```
+
+Do not apply from this change set unless you intend to create production resources. This repository change does not apply Terraform and does not configure a remote backend. State stays local in `PAWLY/terraform.tfstate`.
+
+`prd.tfvars` is gitignored. `prd.tfvars.example` has no secrets.
