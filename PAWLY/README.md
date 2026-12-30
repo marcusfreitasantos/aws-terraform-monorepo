@@ -4,7 +4,7 @@ This is the Pawly root module in the AWS Terraform monorepo. Run every Terraform
 
 Production only. There is no AWS development environment. Local development stays on the NestJS API with DynamoDB Local.
 
-This module does not apply itself, does not configure CI/CD, and does not store secret values.
+This module does not apply itself and does not store secret values. It creates the AWS identity that a GitHub Actions deploy can assume. The workflow itself lives in `pawly-api`.
 
 Production region is `sa-east-1`. Changing `aws_region` does not move or delete resources already created in another region.
 
@@ -14,7 +14,8 @@ Production region is `sa-east-1`. Changing `aws_region` does not move or delete 
 - One AWS Lambda function for the NestJS API
 - Amazon DynamoDB tables used by the API
 - IAM role for Lambda logs and DynamoDB access
-- Private S3 bucket for future Lambda deployment artifacts
+- Private S3 bucket for Lambda deployment artifacts
+- GitHub OIDC provider and a dedicated Lambda deploy role
 
 The API authenticates requests with Firebase ID tokens inside NestJS. API Gateway does not add a second authorizer. `GET /v1/health` stays public in the application.
 
@@ -102,17 +103,34 @@ The Lambda role can `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, `Query`, a
 
 ## Lambda artifacts bucket
 
-`pawly-prd-lambda-artifacts` stores future Lambda zip files. The bucket is private, with public access blocked, BucketOwnerEnforced, AES256 encryption, and versioning.
-
-The current Lambda still uses the local placeholder zip. This change does not upload API code and does not add CI/CD.
-
-A future deploy needs:
-
-- `s3:ListBucket` on the bucket
-- `s3:GetObject` and `s3:PutObject` on `arn:aws:s3:::pawly-prd-lambda-artifacts/*`
-- `lambda:UpdateFunctionCode` on `pawly-prd-api`
+`pawly-prd-lambda-artifacts` stores Lambda zip files. The bucket is private, with public access blocked, BucketOwnerEnforced, AES256 encryption, and versioning.
 
 Outputs: `lambda_artifacts_bucket_name`, `lambda_artifacts_bucket_arn`.
+
+## Lambda deploy role
+
+`pawly-prd-lambda-deploy-role` is only for deploying the API zip. It is separate from `pawly-prd-lambda-role`, which the running function uses for logs and DynamoDB.
+
+GitHub Actions can assume the deploy role through OIDC. The trust policy allows only:
+
+- audience `sts.amazonaws.com`
+- subject `repo:marcusfreitasantos@67168606/pawly-api@1514423243:ref:refs/heads/main`
+
+That subject matches `pawly-api` on `main`, including `workflow_dispatch` from `main`. Pull requests cannot assume the role.
+
+The role can:
+
+- `s3:ListBucket` on `pawly-prd-lambda-artifacts`
+- `s3:GetObject` and `s3:PutObject` on objects in that bucket
+- `lambda:UpdateFunctionCode`, `lambda:GetFunction`, and `lambda:GetFunctionConfiguration` on `pawly-prd-api`
+
+`s3:GetObject` is required because `UpdateFunctionCode` reads the zip from S3 with the caller credentials.
+
+No IAM user and no static access key are created here.
+
+The current `pawly-api` workflow still authenticates with `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` and does not request `id-token: write`. After this role exists, that workflow must switch to OIDC (`role-to-assume` and `id-token: write`) before it can use `pawly-prd-lambda-deploy-role`. This module does not change the workflow.
+
+Outputs: `lambda_deploy_role_name`, `lambda_deploy_role_arn`.
 
 ## Commands
 
