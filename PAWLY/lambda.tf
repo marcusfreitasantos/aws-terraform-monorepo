@@ -26,6 +26,7 @@ resource "aws_lambda_function" "api" {
       AWS_LAMBDA_EXEC_WRAPPER        = "/opt/bootstrap"
       DYNAMODB_TABLE_PREFIX          = var.dynamodb_table_prefix
       GOOGLE_APPLICATION_CREDENTIALS = var.google_application_credentials
+      S3_BUCKET                      = aws_s3_bucket.lambda_artifacts.bucket
     }
   }
 
@@ -40,6 +41,7 @@ resource "aws_lambda_function" "api" {
     aws_cloudwatch_log_group.lambda,
     aws_iam_role_policy_attachment.lambda_basic,
     aws_iam_role_policy.lambda_dynamodb,
+    aws_iam_role_policy.lambda_health_s3,
   ]
 
   tags = local.common_tags

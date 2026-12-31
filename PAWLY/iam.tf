@@ -37,7 +37,8 @@ resource "aws_iam_role_policy" "lambda_dynamodb" {
           "dynamodb:UpdateItem",
           "dynamodb:DeleteItem",
           "dynamodb:Query",
-          "dynamodb:Scan"
+          "dynamodb:Scan",
+          "dynamodb:DescribeTable"
         ]
         Resource = [
           aws_dynamodb_table.users.arn,
@@ -45,6 +46,24 @@ resource "aws_iam_role_policy" "lambda_dynamodb" {
           aws_dynamodb_table.games.arn,
           aws_dynamodb_table.devices.arn
         ]
+      }
+    ]
+  })
+}
+
+resource "aws_iam_role_policy" "lambda_health_s3" {
+  name = "${local.name_prefix}-lambda-health-s3"
+  role = aws_iam_role.lambda.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "s3:ListBucket"
+        ]
+        Resource = aws_s3_bucket.lambda_artifacts.arn
       }
     ]
   })

@@ -13,7 +13,7 @@ Production region is `sa-east-1`. Changing `aws_region` does not move or delete 
 - Amazon API Gateway HTTP API
 - One AWS Lambda function for the NestJS API
 - Amazon DynamoDB tables used by the API
-- IAM role for Lambda logs and DynamoDB access
+- IAM role for Lambda logs, DynamoDB access, and health checks
 - Private S3 bucket for Lambda deployment artifacts
 - GitHub OIDC provider and a dedicated Lambda deploy role
 
@@ -74,6 +74,7 @@ Set on the Lambda from the API schema, plus the adapter variables required to bo
 | `PORT` | API schema, default `3000` |
 | `DYNAMODB_TABLE_PREFIX` | API schema, default `pawly` |
 | `GOOGLE_APPLICATION_CREDENTIALS` | API schema, required path to the Firebase Admin JSON |
+| `S3_BUCKET` | Artifacts bucket checked by `GET /v1/health` (`pawly-prd-lambda-artifacts`) |
 | `AWS_LWA_PORT` | Lambda Web Adapter, same value as `PORT` |
 | `AWS_LAMBDA_EXEC_WRAPPER` | Lambda Web Adapter (`/opt/bootstrap`) |
 
@@ -99,7 +100,9 @@ Billing mode is `PAY_PER_REQUEST`, matching `database/tables.ts`. Default prefix
 | `pawly-games` | `id` (S) | — |
 | `pawly-devices` | `firebaseUid` (S) | `tokenHash` (S) |
 
-The Lambda role can `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, `Query`, and `Scan` on these tables. `GET /v1/games` scans `pawly-games`.
+The Lambda role can `GetItem`, `PutItem`, `UpdateItem`, `DeleteItem`, `Query`, `Scan`, and `DescribeTable` on these tables. `GET /v1/games` scans `pawly-games`. `GET /v1/health` calls `DescribeTable` on each table.
+
+The same role can `s3:ListBucket` on `pawly-prd-lambda-artifacts`. `GET /v1/health` uses that permission for `HeadBucket`. The deploy role is unchanged.
 
 ## Lambda artifacts bucket
 
@@ -109,7 +112,7 @@ Outputs: `lambda_artifacts_bucket_name`, `lambda_artifacts_bucket_arn`.
 
 ## Lambda deploy role
 
-`pawly-prd-lambda-deploy-role` is only for deploying the API zip. It is separate from `pawly-prd-lambda-role`, which the running function uses for logs and DynamoDB.
+`pawly-prd-lambda-deploy-role` is only for deploying the API zip. It is separate from `pawly-prd-lambda-role`, which the running function uses for logs, DynamoDB, and health checks.
 
 GitHub Actions can assume the deploy role through OIDC. The trust policy allows only:
 
