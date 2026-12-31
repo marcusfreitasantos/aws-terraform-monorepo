@@ -26,7 +26,7 @@ resource "aws_lambda_function" "api" {
       AWS_LAMBDA_EXEC_WRAPPER        = "/opt/bootstrap"
       DYNAMODB_TABLE_PREFIX          = var.dynamodb_table_prefix
       GOOGLE_APPLICATION_CREDENTIALS = var.google_application_credentials
-      S3_BUCKET                      = aws_s3_bucket.lambda_artifacts.bucket
+      S3_BUCKET_LAMBDA_ARTIFACTS     = aws_s3_bucket.lambda_artifacts.bucket
     }
   }
 

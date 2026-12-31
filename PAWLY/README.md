@@ -74,7 +74,7 @@ Set on the Lambda from the API schema, plus the adapter variables required to bo
 | `PORT` | API schema, default `3000` |
 | `DYNAMODB_TABLE_PREFIX` | API schema, default `pawly` |
 | `GOOGLE_APPLICATION_CREDENTIALS` | API schema, required path to the Firebase Admin JSON |
-| `S3_BUCKET` | Artifacts bucket checked by `GET /v1/health` (`pawly-prd-lambda-artifacts`) |
+| `S3_BUCKET_LAMBDA_ARTIFACTS` | Artifacts bucket checked by `GET /v1/health` (`pawly-prd-lambda-artifacts`) |
 | `AWS_LWA_PORT` | Lambda Web Adapter, same value as `PORT` |
 | `AWS_LAMBDA_EXEC_WRAPPER` | Lambda Web Adapter (`/opt/bootstrap`) |
 
