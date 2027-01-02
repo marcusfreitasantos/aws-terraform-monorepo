@@ -15,7 +15,9 @@ Production region is `sa-east-1`. Changing `aws_region` does not move or delete 
 - Amazon DynamoDB tables used by the API
 - IAM role for Lambda logs, DynamoDB access, and health checks
 - Private S3 bucket for Lambda deployment artifacts
+- Public-read S3 bucket for published game zips
 - GitHub OIDC provider and a dedicated Lambda deploy role
+- GitHub OIDC role for publishing game packages
 
 The API authenticates requests with Firebase ID tokens inside NestJS. API Gateway does not add a second authorizer. `GET /v1/health` stays public in the application.
 
@@ -134,6 +136,34 @@ No IAM user and no static access key are created here.
 The current `pawly-api` workflow still authenticates with `AWS_ACCESS_KEY_ID` / `AWS_SECRET_ACCESS_KEY` and does not request `id-token: write`. After this role exists, that workflow must switch to OIDC (`role-to-assume` and `id-token: write`) before it can use `pawly-prd-lambda-deploy-role`. This module does not change the workflow.
 
 Outputs: `lambda_deploy_role_name`, `lambda_deploy_role_arn`.
+
+## Games bucket
+
+`pawly-prd-games` stores published HTML game zips at `{id}/{version}.zip`. ACLs stay blocked. The bucket policy allows public `s3:GetObject` only on `*/*.zip`. Public `s3:ListBucket` is not granted.
+
+The public URL is `https://pawly-prd-games.s3.sa-east-1.amazonaws.com/{id}/{version}.zip`.
+
+Outputs: `games_bucket_name`, `games_bucket_arn`.
+
+## Games deploy role
+
+`pawly-prd-games-deploy-role` is only for publishing game packages from `pawly-games`. It is separate from `pawly-prd-lambda-deploy-role` and does not use `pawly-prd-lambda-artifacts`.
+
+GitHub Actions can assume the role through OIDC. The trust policy allows only:
+
+- audience `sts.amazonaws.com`
+- subject `repo:marcusfreitasantos@67168606/pawly-games@1521384219:ref:refs/heads/main`
+
+That subject matches `pawly-games` on `main`, including `workflow_dispatch` from `main`. Pull requests cannot assume the role.
+
+The role can:
+
+- `s3:PutObject` on objects in `pawly-prd-games`
+- `dynamodb:PutItem` on `pawly-games`
+
+No IAM user and no static access key are created here.
+
+Outputs: `games_deploy_role_name`, `games_deploy_role_arn`.
 
 ## Commands
 

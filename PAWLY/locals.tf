@@ -25,4 +25,6 @@ locals {
   github_oidc_host = "token.actions.githubusercontent.com"
   # pawly-api was created after 2026-07-15, so GitHub emits the immutable sub claim.
   github_oidc_sub = "repo:marcusfreitasantos@67168606/pawly-api@1514423243:ref:refs/heads/main"
+  # pawly-games was created after 2026-07-15, so GitHub emits the immutable sub claim.
+  github_games_oidc_sub = "repo:marcusfreitasantos@67168606/pawly-games@1521384219:ref:refs/heads/main"
 }

@@ -30,3 +30,19 @@ output "lambda_deploy_role_name" {
 output "lambda_deploy_role_arn" {
   value = aws_iam_role.lambda_deploy.arn
 }
+
+output "games_bucket_name" {
+  value = aws_s3_bucket.games.bucket
+}
+
+output "games_bucket_arn" {
+  value = aws_s3_bucket.games.arn
+}
+
+output "games_deploy_role_name" {
+  value = aws_iam_role.games_deploy.name
+}
+
+output "games_deploy_role_arn" {
+  value = aws_iam_role.games_deploy.arn
+}
